@@ -770,7 +770,7 @@ static int out_pga_event(struct snd_soc_dapm_widget *w,
 			snd_soc_component_write(component, WM8904_DC_SERVO_1,
 				dcs_mask << WM8904_DCS_TRIG_STARTUP_0_SHIFT);
 
-			timeout = 500;
+			timeout = 20;
 		}
 
 		/* Wait for DC servo to complete */
@@ -1282,6 +1282,18 @@ static struct {
 	{ 480, 20 },
 };
 
+// TODO: This function is in the soc-utils.c file but I don't want to
+// export symbol now. It will be exported in abi_gki_aarch64.xml in future
+// or remove by refactoring code.
+int snd_soc_calc_frame_size(int sample_size, int channels, int tdm_slots)
+{
+	return sample_size * channels * tdm_slots;
+}
+
+int snd_soc_calc_bclk(int fs, int sample_size, int channels, int tdm_slots)
+{
+	return fs * snd_soc_calc_frame_size(sample_size, channels, tdm_slots);
+}
 
 static int wm8904_hw_params(struct snd_pcm_substream *substream,
 			    struct snd_pcm_hw_params *params,
@@ -1869,6 +1881,16 @@ static int wm8904_set_bias_level(struct snd_soc_component *component,
 
 	switch (level) {
 	case SND_SOC_BIAS_ON:
+		ret = clk_prepare_enable(wm8904->mclk);
+		snd_soc_component_update_bits(component, WM8904_ANALOGUE_LEFT_INPUT_0, WM8904_LINMUTE_MASK,!WM8904_LINMUTE_WIDTH);
+		snd_soc_component_update_bits(component, WM8904_ANALOGUE_RIGHT_INPUT_0, WM8904_RINMUTE_MASK,!WM8904_LINMUTE_WIDTH);
+
+        snd_soc_component_update_bits(component, WM8904_ANALOGUE_LEFT_INPUT_0, WM8904_LIN_VOL_MASK,0x0f);
+        snd_soc_component_update_bits(component, WM8904_ANALOGUE_RIGHT_INPUT_0, WM8904_RIN_VOL_MASK, 0x0f);
+		snd_soc_component_update_bits(component, WM8904_ANALOGUE_LEFT_INPUT_1, WM8904_L_MODE_MASK, 0x01);
+		snd_soc_component_update_bits(component, WM8904_ANALOGUE_RIGHT_INPUT_1, WM8904_R_MODE_MASK, 0x01);
+		if (ret)
+			return ret;
 		break;
 
 	case SND_SOC_BIAS_PREPARE:
@@ -2250,6 +2272,10 @@ static int wm8904_i2c_probe(struct i2c_client *i2c,
 			   WM8904_ADC_VU, WM8904_ADC_VU);
 	regmap_update_bits(wm8904->regmap, WM8904_ADC_DIGITAL_VOLUME_RIGHT,
 			   WM8904_ADC_VU, WM8904_ADC_VU);
+	regmap_update_bits(wm8904->regmap, WM8904_POWER_MANAGEMENT_6,
+			   WM8904_ADCL_ENA, WM8904_ADCL_ENA);
+	regmap_update_bits(wm8904->regmap, WM8904_POWER_MANAGEMENT_6,
+			   WM8904_ADCR_ENA, WM8904_ADCR_ENA);
 	regmap_update_bits(wm8904->regmap, WM8904_DAC_DIGITAL_VOLUME_LEFT,
 			   WM8904_DAC_VU, WM8904_DAC_VU);
 	regmap_update_bits(wm8904->regmap, WM8904_DAC_DIGITAL_VOLUME_RIGHT,

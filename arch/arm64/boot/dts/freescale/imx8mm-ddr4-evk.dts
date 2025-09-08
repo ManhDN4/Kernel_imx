@@ -11,14 +11,6 @@
 	model = "FSL i.MX8MM DDR4 EVK with CYW43455 WIFI/BT board";
 	compatible = "fsl,imx8mm-ddr4-evk", "fsl,imx8mm";
 
-	leds {
-		pinctrl-0 = <&pinctrl_gpio_led_2>;
-
-		status {
-			gpios = <&gpio3 4 GPIO_ACTIVE_LOW>;
-		};
-	};
-
 	usdhc1_pwrseq: usdhc1_pwrseq {
 		compatible = "mmc-pwrseq-simple";
 		pinctrl-names = "default";
@@ -196,11 +188,11 @@
 		>;
 	};
 
-	pinctrl_gpio_led_2: gpioled2grp {
-		fsl,pins = <
-			MX8MM_IOMUXC_NAND_CE3_B_GPIO3_IO4	0x19
-		>;
-	};
+	// pinctrl_gpio_led_2: gpioled2grp {
+	// 	fsl,pins = <
+	// 		MX8MM_IOMUXC_NAND_CE3_B_GPIO3_IO4	0x19
+	// 	>;
+	// };
 
 	pinctrl_wlan: wlangrp {
 		fsl,pins = <
